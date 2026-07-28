@@ -1,6 +1,6 @@
 "Proyecto Money Transfer"
 
-
+import pyodbc
 from abc import ABC, abstractmethod
 
 
@@ -48,10 +48,26 @@ class Gasto(Transaccion):
         return "Gasto"
 
 
-def menu():
+def conexion_db():
+    try:
+        conexion = pyodbc.connect(
+            'DRIVER={SQL Server};'
+            'SERVER=.;'
+            'DATABASE=MoneyTransfer;'
+            'Trusted_Connection=yes;'
+        )
+        print()
+        print("Conexión exitosa a la base de datos de Money Transfer")
+        print()
+        return conexion
+
+    except Exception as e:
+        print(f"Ocurrió un error al conectar: {e}")
+        return None
+
+
+def menu(conexion):
     "Funcion del menu principal"
-    historial_transacciones = []
-    contador_de_ids = 1
     saldo = 0.0
 
     while True:
@@ -71,11 +87,14 @@ def menu():
                     monto = float(input("Ingrese el monto: "))
                     categoria = input("Ingrese la categoría: ")
                     fecha = input("Ingrese la fecha: ")
-                    nuevo_ingreso = Ingreso(contador_de_ids, "Ingreso", monto, categoria, fecha)
+                    nuevo_ingreso = Ingreso(0, "Ingreso", monto, categoria, fecha)
                     print(f"{nuevo_ingreso.mostrar_tipo()} registrado")
                     print()
-                    historial_transacciones.append(nuevo_ingreso)
-                    contador_de_ids += 1
+                    cursor = conexion.cursor()
+                    consulta_sql = "INSERT INTO Transacciones (tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?)"
+                    datos_a_guardar = ("Ingreso", monto, categoria, fecha)
+                    cursor.execute(consulta_sql, datos_a_guardar)
+                    conexion.commit()
                     saldo += nuevo_ingreso.monto
                     break
 
@@ -84,11 +103,14 @@ def menu():
                     monto = float(input("Ingrese el monto: "))
                     categoria = input("Ingrese la categoría: ")
                     fecha = input("Ingrese la fecha: ")
-                    nuevo_gasto = Gasto(contador_de_ids, "Gasto", monto, categoria, fecha)
+                    nuevo_gasto = Gasto(0, "Gasto", monto, categoria, fecha)
                     print(f"{nuevo_gasto.mostrar_tipo()} registrado")
                     print()
-                    historial_transacciones.append(nuevo_gasto)
-                    contador_de_ids += 1
+                    cursor = conexion.cursor()
+                    consulta_sql = "INSERT INTO Transacciones (tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?)"
+                    datos_a_guardar = ("Gasto", monto, categoria, fecha)
+                    cursor.execute(consulta_sql, datos_a_guardar)
+                    conexion.commit()
                     saldo -= nuevo_gasto.monto
                     break
 
@@ -97,7 +119,6 @@ def menu():
                     print()
 
         elif opcion == "2":
-            print(f"Tienes {len(historial_transacciones)} transacciones hechas")
             print(f"Tu saldo actual es: {saldo}")
             print()
 
@@ -111,4 +132,5 @@ def menu():
             print()
 
 
-menu()
+conexion = conexion_db()
+menu(conexion)

@@ -13,3 +13,10 @@ CREATE TABLE Transacciones (
     categoria_transaccion VARCHAR(50) NOT NULL,
     fecha_transaccion DATE NOT NULL
 )
+
+SELECT 
+    id_transaccion AS ID,
+    monto_transaccion AS Monto,
+    tipo_transaccion AS Tipo,
+    categoria_transaccion AS Categoria
+FROM dbo.Transacciones;
