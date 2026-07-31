@@ -25,7 +25,14 @@ CREATE TABLE Transacciones (
 
 SELECT 
     id_transaccion AS ID,
+    id_usuario AS Usuario,
     monto_transaccion AS Monto,
     tipo_transaccion AS Tipo,
     categoria_transaccion AS Categoria
 FROM dbo.Transacciones;
+
+SELECT 
+    id_usuario AS ID,
+    nombre_usuario AS Usuario,
+    correo_usuario AS Correo_Electronico
+FROM dbo.Usuarios;

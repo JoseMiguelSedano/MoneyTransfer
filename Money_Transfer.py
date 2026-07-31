@@ -2,7 +2,6 @@
 
 import pyodbc
 from abc import ABC, abstractmethod
-usuarios_registrados = []
 
 
 class Transaccion(ABC):
@@ -69,18 +68,23 @@ def conexion_db():
 # Registro de usuario
 
 
-def registro_usuario():
+def registro_usuario(conexion):
     """ Función para el registro de usuario """
+    print()
     print("<<< MENU DE REGISTRO >>")
     correo_usuario = input("Ingrese un correo: ")
-    pin_usuario = input("Ingrese un PIN: ")
+    pin = int(input("Ingrese un PIN: "))
     nombre_usuario = input("Ingrese el nombre que desea para su usuario: ")
     usuario = {
         "nombre": nombre_usuario,
         "correo": correo_usuario,
-        "pin": pin_usuario
+        "pin": pin
     }
-    usuarios_registrados.append(usuario)
+    cursor = conexion.cursor()
+    consulta_sql = "INSERT INTO Usuarios (nombre_usuario, correo_usuario, pin) VALUES (?, ?, ?)"
+    datos_a_guardar = (usuario["nombre"], usuario["correo"], usuario["pin"])
+    cursor.execute(consulta_sql, datos_a_guardar)
+    conexion.commit()
     print("Registro completado exitosamente!")
     print(f"Nuevo usuario registrado: {usuario['nombre']}")
     return usuario
@@ -88,42 +92,47 @@ def registro_usuario():
 # Inicio de sesión de usuario
 
 
-def inicio_sesion_usuario():
+def inicio_sesion_usuario(conexion):
     """ Función para el inicio de la sesión del usuario """
     print()
     print("<<< MENU DE INICIO DE SESIÓN >>")
     nombre_usuario = input("Ingrese su usuario: ")
     pin_usuario = input("Ingrese su PIN: ")
 
-    for usuario in usuarios_registrados:
-        if usuario["nombre"] == nombre_usuario and usuario["pin"] == pin_usuario:
-            print(f"Bienvenido, {usuario['nombre']}")
-            return usuario
+    cursor = conexion.cursor()
+    busqueda_usuario = "SELECT id_usuario AS ID, nombre_usuario AS Usuario FROM Usuarios WHERE nombre_usuario = ? AND pin = ?"
+    cursor.execute(busqueda_usuario, (nombre_usuario, pin_usuario))
+    usuario_encontrado = cursor.fetchone()
 
-    print("Error: Usuario o PIN incorrectos")
+    if usuario_encontrado:
+        print(f"Bienvenido, {usuario_encontrado[1]}")
+        return usuario_encontrado
+    else:
+        print("Error: Usuario o PIN incorrectos")
+        return None
 
 
 def menu(conexion):
     "Funcion del menu principal"
     saldo = 0.0
+    usuario_actual = None
 
     while True:
-        while True:
-            print("Bienvenido al sistema de Money Transfer")
-            op_reglog = input("Por favor, escriba la letra R para registrarse o la letra E si ya está registrado: ").upper()
-            if op_reglog == "R":
-                registro_usuario()
+        print("Bienvenido al sistema de Money Transfer")
+        op_reglog = input("Por favor, escriba la letra R para registrarse o la letra E si ya está registrado: ").upper()
+        if op_reglog == "R":
+            registro_usuario(conexion)
+        elif op_reglog == "E":
+            usuario_actual = inicio_sesion_usuario(conexion)
+            if usuario_actual is not None:
                 break
-            if op_reglog == "E":
-                break
-            if op_reglog != "R" or op_reglog != "E":
-                print("Error, ingrese una letra correcta.")
-                continue
+        if op_reglog != "R" and op_reglog != "E":
+            print("Error, ingrese una letra correcta.")
+            print()
 
+    while True:
         print()
         print("<<< MONEY TRANSFER >>>")
-        inicio_sesion_usuario()
-        print()
         print("1. Transaccion")
         print("2. Saldo")
         print("3. Salir")
@@ -142,8 +151,8 @@ def menu(conexion):
                     print(f"{nuevo_ingreso.mostrar_tipo()} registrado")
                     print()
                     cursor = conexion.cursor()
-                    consulta_sql = "INSERT INTO Transacciones (tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?)"
-                    datos_a_guardar = ("Ingreso", monto, categoria, fecha)
+                    consulta_sql = "INSERT INTO Transacciones (id_usuario, tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?, ?)"
+                    datos_a_guardar = (usuario_actual[0], "Ingreso", monto, categoria, fecha)
                     cursor.execute(consulta_sql, datos_a_guardar)
                     conexion.commit()
                     saldo += nuevo_ingreso.monto
@@ -158,8 +167,8 @@ def menu(conexion):
                     print(f"{nuevo_gasto.mostrar_tipo()} registrado")
                     print()
                     cursor = conexion.cursor()
-                    consulta_sql = "INSERT INTO Transacciones (tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?)"
-                    datos_a_guardar = ("Gasto", monto, categoria, fecha)
+                    consulta_sql = "INSERT INTO Transacciones (id_usuario, tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?, ?)"
+                    datos_a_guardar = (usuario_actual[0], "Gasto", monto, categoria, fecha)
                     cursor.execute(consulta_sql, datos_a_guardar)
                     conexion.commit()
                     saldo -= nuevo_gasto.monto
@@ -170,7 +179,21 @@ def menu(conexion):
                     print()
 
         elif opcion == "2":
-            print(f"Tu saldo actual es: {saldo}")
+            cursor = conexion.cursor()
+
+            ingreso_usuario = "SELECT ISNULL(SUM(monto_transaccion), 0) AS Saldo FROM Transacciones WHERE id_usuario = ? AND tipo_transaccion = 'Ingreso'"
+            cursor.execute(ingreso_usuario, (usuario_actual[0],))
+            ingresos = cursor.fetchone()
+            total_ingresos = ingresos[0]
+
+            gasto_usuario = "SELECT ISNULL(SUM(monto_transaccion), 0) AS Saldo FROM Transacciones WHERE id_usuario = ? AND tipo_transaccion = 'Gasto'"
+            cursor.execute(gasto_usuario, (usuario_actual[0],))
+            gastos = cursor.fetchone()
+            total_gastos = gastos[0]
+
+            saldo_usuario = total_ingresos - total_gastos
+
+            print(f"Tu saldo actual es: {saldo_usuario}")
             print()
 
         elif opcion == "3":
