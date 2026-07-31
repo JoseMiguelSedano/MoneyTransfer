@@ -2,6 +2,7 @@
 
 import pyodbc
 from abc import ABC, abstractmethod
+usuarios_registrados = []
 
 
 class Transaccion(ABC):
@@ -65,14 +66,64 @@ def conexion_db():
         print(f"Ocurrió un error al conectar: {e}")
         return None
 
+# Registro de usuario
+
+
+def registro_usuario():
+    """ Función para el registro de usuario """
+    print("<<< MENU DE REGISTRO >>")
+    correo_usuario = input("Ingrese un correo: ")
+    pin_usuario = input("Ingrese un PIN: ")
+    nombre_usuario = input("Ingrese el nombre que desea para su usuario: ")
+    usuario = {
+        "nombre": nombre_usuario,
+        "correo": correo_usuario,
+        "pin": pin_usuario
+    }
+    usuarios_registrados.append(usuario)
+    print("Registro completado exitosamente!")
+    print(f"Nuevo usuario registrado: {usuario['nombre']}")
+    return usuario
+
+# Inicio de sesión de usuario
+
+
+def inicio_sesion_usuario():
+    """ Función para el inicio de la sesión del usuario """
+    print()
+    print("<<< MENU DE INICIO DE SESIÓN >>")
+    nombre_usuario = input("Ingrese su usuario: ")
+    pin_usuario = input("Ingrese su PIN: ")
+
+    for usuario in usuarios_registrados:
+        if usuario["nombre"] == nombre_usuario and usuario["pin"] == pin_usuario:
+            print(f"Bienvenido, {usuario['nombre']}")
+            return usuario
+
+    print("Error: Usuario o PIN incorrectos")
+
 
 def menu(conexion):
     "Funcion del menu principal"
     saldo = 0.0
 
     while True:
+        while True:
+            print("Bienvenido al sistema de Money Transfer")
+            op_reglog = input("Por favor, escriba la letra R para registrarse o la letra E si ya está registrado: ").upper()
+            if op_reglog == "R":
+                registro_usuario()
+                break
+            if op_reglog == "E":
+                break
+            if op_reglog != "R" or op_reglog != "E":
+                print("Error, ingrese una letra correcta.")
+                continue
+
+        print()
         print("<<< MONEY TRANSFER >>>")
-        print("Bienvenido al sistema de Money Transfer")
+        inicio_sesion_usuario()
+        print()
         print("1. Transaccion")
         print("2. Saldo")
         print("3. Salir")
