@@ -23,16 +23,20 @@ CREATE TABLE Transacciones (
     FOREIGN KEY (id_usuario) REFERENCES Usuarios(id_usuario)
 );
 
-SELECT 
-    id_transaccion AS ID,
-    id_usuario AS Usuario,
-    monto_transaccion AS Monto,
-    tipo_transaccion AS Tipo,
-    categoria_transaccion AS Categoria
-FROM dbo.Transacciones;
+-- Consultas para verificar los usuarios y sus transacciones
 
 SELECT 
     id_usuario AS ID,
     nombre_usuario AS Usuario,
     correo_usuario AS Correo_Electronico
 FROM dbo.Usuarios;
+
+SELECT 
+    id_transaccion AS ID,
+    nombre_usuario AS Usuario,
+    monto_transaccion AS Monto,
+    tipo_transaccion AS Tipo,
+    categoria_transaccion AS Categoria
+FROM dbo.Transacciones AS T 
+INNER JOIN Usuarios AS U 
+ON T.id_usuario = U.id_usuario;

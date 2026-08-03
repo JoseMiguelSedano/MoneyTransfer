@@ -1,6 +1,7 @@
 "Proyecto Money Transfer"
 
 import pyodbc
+from datetime import datetime
 from abc import ABC, abstractmethod
 
 
@@ -15,22 +16,27 @@ class Transaccion(ABC):
 
     @property
     def id(self):
+        """ Getter ID """
         return self.__id
 
     @property
     def tipo(self):
+        """ Getter Tipo """
         return self.__tipo
 
     @property
     def monto(self):
+        """ Getter Monto """
         return self.__monto
 
     @property
     def categoria(self):
+        """ Getter Categoría """
         return self.__categoria
 
     @property
     def fecha(self):
+        """ Getter Fecha """
         return self.__fecha
 
     @abstractmethod
@@ -39,16 +45,19 @@ class Transaccion(ABC):
 
 
 class Ingreso(Transaccion):
+    """ Clase Hija de Transaccion """
     def mostrar_tipo(self):
         return "Ingreso"
 
 
 class Gasto(Transaccion):
+    """ Clase Hija de Transaccion """
     def mostrar_tipo(self):
         return "Gasto"
 
 
 def conexion_db():
+    """ Función para la conexión con la base de datos """
     try:
         conexion = pyodbc.connect(
             'DRIVER={SQL Server};'
@@ -72,21 +81,38 @@ def registro_usuario(conexion):
     """ Función para el registro de usuario """
     print()
     print("<<< MENU DE REGISTRO >>")
-    correo_usuario = input("Ingrese un correo: ")
-    pin = int(input("Ingrese un PIN: "))
+    while True:
+        correo_usuario = input("Ingrese un correo: ")
+        if "@" not in correo_usuario:
+            print("El correo debe contener @")
+            print()
+            continue
+        break
+    while True:
+        pin = input("Ingrese un PIN: ")
+        if not pin.isdigit():
+            print("El PIN debe solamente dígitos")
+            print()
+            continue
+        pin = int(pin)
+        break
     nombre_usuario = input("Ingrese el nombre que desea para su usuario: ")
+
     usuario = {
         "nombre": nombre_usuario,
         "correo": correo_usuario,
         "pin": pin
     }
+
     cursor = conexion.cursor()
     consulta_sql = "INSERT INTO Usuarios (nombre_usuario, correo_usuario, pin) VALUES (?, ?, ?)"
     datos_a_guardar = (usuario["nombre"], usuario["correo"], usuario["pin"])
     cursor.execute(consulta_sql, datos_a_guardar)
     conexion.commit()
+    print()
     print("Registro completado exitosamente!")
     print(f"Nuevo usuario registrado: {usuario['nombre']}")
+    print()
     return usuario
 
 # Inicio de sesión de usuario
@@ -96,25 +122,28 @@ def inicio_sesion_usuario(conexion):
     """ Función para el inicio de la sesión del usuario """
     print()
     print("<<< MENU DE INICIO DE SESIÓN >>")
-    nombre_usuario = input("Ingrese su usuario: ")
-    pin_usuario = input("Ingrese su PIN: ")
 
-    cursor = conexion.cursor()
-    busqueda_usuario = "SELECT id_usuario AS ID, nombre_usuario AS Usuario FROM Usuarios WHERE nombre_usuario = ? AND pin = ?"
-    cursor.execute(busqueda_usuario, (nombre_usuario, pin_usuario))
-    usuario_encontrado = cursor.fetchone()
+    while True:
+        nombre_usuario = input("Ingrese su usuario: ")
+        pin_usuario = input("Ingrese su PIN: ")
 
-    if usuario_encontrado:
-        print(f"Bienvenido, {usuario_encontrado[1]}")
-        return usuario_encontrado
-    else:
-        print("Error: Usuario o PIN incorrectos")
-        return None
+        cursor = conexion.cursor()
+        busqueda_usuario = "SELECT id_usuario AS ID, nombre_usuario AS Usuario FROM Usuarios WHERE nombre_usuario = ? AND pin = ?"
+        cursor.execute(busqueda_usuario, (nombre_usuario, pin_usuario))
+        usuario_encontrado = cursor.fetchone()
+
+        if usuario_encontrado:
+            print()
+            print(f"Bienvenido, {usuario_encontrado[1]}")
+            return usuario_encontrado
+        else:
+            print("Error: Usuario o PIN incorrectos. Intente nuevamente")
+            print()
+            continue
 
 
 def menu(conexion):
     "Funcion del menu principal"
-    saldo = 0.0
     usuario_actual = None
 
     while True:
@@ -141,42 +170,52 @@ def menu(conexion):
 
         if opcion == "1":
             while True:
-                tipo = input("Ingrese el tipo de transaccion a realizar (I / G): ")
-                if tipo == 'I':
+                tipo = input("Ingrese el tipo de transaccion a realizar (I / G): ").upper()
+
+                if tipo == "I":
                     print("Tipo de transacción: Ingreso")
-                    monto = float(input("Ingrese el monto: "))
-                    categoria = input("Ingrese la categoría: ")
-                    fecha = input("Ingrese la fecha: ")
-                    nuevo_ingreso = Ingreso(0, "Ingreso", monto, categoria, fecha)
-                    print(f"{nuevo_ingreso.mostrar_tipo()} registrado")
-                    print()
-                    cursor = conexion.cursor()
-                    consulta_sql = "INSERT INTO Transacciones (id_usuario, tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?, ?)"
-                    datos_a_guardar = (usuario_actual[0], "Ingreso", monto, categoria, fecha)
-                    cursor.execute(consulta_sql, datos_a_guardar)
-                    conexion.commit()
-                    saldo += nuevo_ingreso.monto
-                    break
-
-                elif tipo == 'G':
+                    nombre_tipo = "Ingreso"
+                elif tipo == "G":
                     print("Tipo de transacción: Gasto")
-                    monto = float(input("Ingrese el monto: "))
-                    categoria = input("Ingrese la categoría: ")
-                    fecha = input("Ingrese la fecha: ")
-                    nuevo_gasto = Gasto(0, "Gasto", monto, categoria, fecha)
-                    print(f"{nuevo_gasto.mostrar_tipo()} registrado")
-                    print()
-                    cursor = conexion.cursor()
-                    consulta_sql = "INSERT INTO Transacciones (id_usuario, tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?, ?)"
-                    datos_a_guardar = (usuario_actual[0], "Gasto", monto, categoria, fecha)
-                    cursor.execute(consulta_sql, datos_a_guardar)
-                    conexion.commit()
-                    saldo -= nuevo_gasto.monto
-                    break
-
+                    nombre_tipo = "Gasto"
                 else:
-                    print("Tipo de transacción no válido. Intente nuevamente")
+                    print("Tipo de transacción inválido. Intente nuevamente")
                     print()
+                    continue
+
+                while True:
+                    try:
+                        monto = float(input("Ingrese el monto: "))
+                        break
+                    except ValueError:
+                        print("Error. El monto debe ser entero o decimal")
+                        print()
+
+                categoria = input("Ingrese la categoría: ")
+
+                while True:
+                    try:
+                        fecha = input("Ingrese la fecha (DD/MM/AAAA): ")
+                        fecha_validada = datetime.strptime(fecha, "%d/%m/%Y")
+                        break
+                    except ValueError:
+                        print("Error. Debe ingresar la fecha en el formato correcto")
+                        print()
+
+                cursor = conexion.cursor()
+                consulta_sql = "INSERT INTO Transacciones (id_usuario, tipo_transaccion, monto_transaccion, categoria_transaccion, fecha_transaccion) VALUES (?, ?, ?, ?, ?)"
+                datos_a_guardar = (usuario_actual[0], nombre_tipo, monto, categoria, fecha_validada)
+                cursor.execute(consulta_sql, datos_a_guardar)
+                conexion.commit()
+
+                if tipo == "I":
+                    nueva_transaccion = Ingreso(0, "Ingreso", monto, categoria, fecha)
+                else:
+                    nueva_transaccion = Gasto(0, "Gasto", monto, categoria, fecha)
+
+                print(f"{nueva_transaccion.mostrar_tipo()} registrado")
+                print()
+                break
 
         elif opcion == "2":
             cursor = conexion.cursor()
@@ -199,12 +238,15 @@ def menu(conexion):
         elif opcion == "3":
             print("Gracias por usar Money Transfer")
             print("Hasta luego :D")
+            conexion.close()
             print()
             break
+
         else:
             print("Opción no valida, intente nuevamente")
             print()
 
 
 conexion = conexion_db()
-menu(conexion)
+if conexion:
+    menu(conexion)
