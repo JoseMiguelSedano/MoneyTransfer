@@ -31,7 +31,7 @@ SELECT
     correo_usuario AS Correo_Electronico
 FROM dbo.Usuarios;
 
-SELECT 
+SELECT
     id_transaccion AS ID,
     nombre_usuario AS Usuario,
     monto_transaccion AS Monto,
